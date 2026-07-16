@@ -1,0 +1,45 @@
+# LogiRoute city map
+# Section 1: hubs   -> id name
+# Section 2: edges  -> u v freeFlowMinutes   (undirected)
+HUBS 15
+0  Ratnapark
+1  Kalanki
+2  Koteshwor
+3  Balaju
+4  Chabahil
+5  NewBaneshwor
+6  Kalimati
+7  Thamel
+8  Maharajgunj
+9  Gongabu
+10 Satdobato
+11 Lagankhel
+12 Tinkune
+13 Balkhu
+14 Gaushala
+
+EDGES 22
+# --- Ring Road (forms the cycle that makes alternate routes exist) ---
+1  13  6
+13 10  8
+10 2   12
+2  12  4
+12 4   10
+4  9   9
+9  3   5
+3  1   7
+# --- Radial spokes into the core ---
+1  6   5
+6  0   4
+0  7   3
+7  9   6
+3  8   6
+8  4   7
+4  14  3
+14 0   6
+0  5   7
+5  12  5
+5  2   6
+10 11  4
+11 13  7
+6  13  4
