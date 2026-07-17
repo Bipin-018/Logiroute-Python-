@@ -9,26 +9,42 @@ bool LinkedStack::isEmpty() const { return topPtr == nullptr; }
 int  LinkedStack::size()    const { return count; }
 
 void LinkedStack::push(int hubId) {
-    // TODO: n = new StackNode(hubId); n->next = topPtr; topPtr = n; ++count;
-    (void)hubId;
+    StackNode* n = new StackNode(hubId);
+    n->next = topPtr;
+    topPtr = n;
+    ++count;
 }
 
 bool LinkedStack::pop(int& out) {
-    // TODO: if empty -> false. Save topPtr, out = topPtr->hubId,
-    //       topPtr = topPtr->next, delete old, --count.
-    (void)out;
-    return false;
+    if (isEmpty()) return false;
+    StackNode* old = topPtr;
+    out = old->hubId;
+    topPtr = old->next;
+    delete old;
+    --count;
+    return true;
 }
 
 bool LinkedStack::top(int& out) const {
-    (void)out;
-    return false;   // TODO
+    if (isEmpty()) return false;
+    out = topPtr->hubId;
+    return true;
 }
 
 void LinkedStack::display() const {
-    // TODO: walk topPtr -> nullptr, printing "hub <- hub <- ..."
+    if (isEmpty()) { cout << "(empty)\n"; return; }
+    for (StackNode* p = topPtr; p != nullptr; p = p->next) {
+        cout << p->hubId;
+        if (p->next != nullptr) cout << " <- ";
+    }
+    cout << "\n";
 }
 
 void LinkedStack::clear() {
-    // TODO: pop-and-delete until empty. This is what makes the dtor leak-free.
+    while (topPtr != nullptr) {
+        StackNode* next = topPtr->next;
+        delete topPtr;
+        topPtr = next;
+    }
+    count = 0;
 }

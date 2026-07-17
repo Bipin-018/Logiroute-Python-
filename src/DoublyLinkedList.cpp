@@ -11,57 +11,117 @@ bool DoublyLinkedList::isEmpty() const { return head == nullptr; }
 int  DoublyLinkedList::size()    const { return count; }
 
 bool DoublyLinkedList::contains(int hubId) const {
-    // TODO: walk head -> tail, return true on match. O(n).
-    (void)hubId;
+    for (RouteNode* p = head; p != nullptr; p = p->next) {
+        if (p->hubId == hubId) return true;
+    }
     return false;
 }
 
 void DoublyLinkedList::insertAtEnd(int hubId) {
-    // TODO: new node; if empty head=tail=n; else tail->next=n, n->prev=tail, tail=n.
-    (void)hubId;
+    RouteNode* n = new RouteNode(hubId);
+    if (head == nullptr) {
+        head = tail = n;
+    } else {
+        tail->next = n;
+        n->prev = tail;
+        tail = n;
+    }
+    ++count;
 }
 
 void DoublyLinkedList::insertAtFront(int hubId) {
-    // TODO: mirror of insertAtEnd. Dijkstra reconstructs dest->src, so it
-    //       pushes each parent to the FRONT and the list comes out in order.
-    (void)hubId;
+    RouteNode* n = new RouteNode(hubId);
+    if (head == nullptr) {
+        head = tail = n;
+    } else {
+        n->next = head;
+        head->prev = n;
+        head = n;
+    }
+    ++count;
 }
 
 bool DoublyLinkedList::insertAfter(int targetHub, int newHub) {
-    // TODO: O(n) scan for targetHub, then O(1) splice:
-    //       n->next = t->next; n->prev = t; if (t->next) t->next->prev = n;
-    //       else tail = n; t->next = n;
-    //       ORDER MATTERS — rewire n before you clobber t->next.
-    (void)targetHub; (void)newHub;
-    return false;
+    RouteNode* t = head;
+    while (t != nullptr && t->hubId != targetHub) t = t->next;
+    if (t == nullptr) return false;   // target not found
+
+    RouteNode* n = new RouteNode(newHub);
+    n->next = t->next;
+    n->prev = t;
+    if (t->next != nullptr) {
+        t->next->prev = n;
+    } else {
+        tail = n;
+    }
+    t->next = n;
+    ++count;
+    return true;
 }
 
 bool DoublyLinkedList::deleteNode(int hubId) {
-    // TODO: find, relink prev/next, patch head/tail/current if they pointed at it.
-    (void)hubId;
-    return false;
+    RouteNode* p = head;
+    while (p != nullptr && p->hubId != hubId) p = p->next;
+    if (p == nullptr) return false;   // not found
+
+    if (p->prev != nullptr) p->prev->next = p->next;
+    else head = p->next;
+
+    if (p->next != nullptr) p->next->prev = p->prev;
+    else tail = p->prev;
+
+    if (current == p) current = p->next;
+
+    delete p;
+    --count;
+    return true;
 }
 
 void DoublyLinkedList::resetCursor() { current = head; }
 
 bool DoublyLinkedList::currentHub(int& out) const {
-    (void)out;
-    return false;   // TODO
+    if (current == nullptr) return false;
+    out = current->hubId;
+    return true;
 }
 
 bool DoublyLinkedList::moveNext() {
-    // TODO: if (!current || !current->next) return false; current = current->next;
-    return false;
+    if (current == nullptr || current->next == nullptr) return false;
+    current = current->next;
+    return true;
 }
 
 bool DoublyLinkedList::movePrev() {
-    // TODO: the O(1) that justifies the whole structure.
-    return false;
+    if (current == nullptr || current->prev == nullptr) return false;
+    current = current->prev;
+    return true;
 }
 
-void DoublyLinkedList::traverseForward()  const { /* TODO: head -> tail, mark current with [*] */ }
-void DoublyLinkedList::traverseBackward() const { /* TODO: tail -> head */ }
+void DoublyLinkedList::traverseForward() const {
+    for (RouteNode* p = head; p != nullptr; p = p->next) {
+        if (p == current) cout << "[" << p->hubId << "]";
+        else               cout << p->hubId;
+        if (p->next != nullptr) cout << " -> ";
+    }
+    cout << "\n";
+}
+
+void DoublyLinkedList::traverseBackward() const {
+    for (RouteNode* p = tail; p != nullptr; p = p->prev) {
+        if (p == current) cout << "[" << p->hubId << "]";
+        else               cout << p->hubId;
+        if (p->prev != nullptr) cout << " -> ";
+    }
+    cout << "\n";
+}
 
 void DoublyLinkedList::clear() {
-    // TODO: walk with a temp pointer, delete as you go. Never delete then deref.
+    RouteNode* p = head;
+    while (p != nullptr) {
+        RouteNode* next = p->next;
+        delete p;
+        p = next;
+    }
+    head = tail = current = nullptr;
+    count = 0;
 }

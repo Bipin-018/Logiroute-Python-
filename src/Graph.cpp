@@ -1,6 +1,6 @@
 #include "../include/Graph.h"
 #include "../include/DSU.h"
-// #include "../include/MinHeap.h"   <-- uncomment in Stage 9
+#include "../include/MinHeap.h"
 #include <iostream>
 #include <cstring>
 #include <climits>
@@ -68,21 +68,60 @@ void Graph::addEdge(int u, int v, int w) {
 }
 
 bool Graph::updateWeight(int u, int v, int newW) {
-    // TODO: walk adj[u] for dest==v, set weight; walk adj[v] for dest==u, set weight.
-    //       Both directions, or the graph silently becomes directed. Leave
-    //       baseWeight untouched so resetTraffic() can undo this.
-    (void)u; (void)v; (void)newW;
-    return false;
+    bool foundU = false;
+    for (AdjNode* p = adj[u]; p != nullptr; p = p->next) {
+        if (p->dest == v) { p->weight = newW; foundU = true; break; }
+    }
+
+    bool foundV = false;
+    for (AdjNode* p = adj[v]; p != nullptr; p = p->next) {
+        if (p->dest == u) { p->weight = newW; foundV = true; break; }
+    }
+
+    // baseWeight is left untouched so resetTraffic() can undo this.
+    return foundU && foundV;
 }
 
 bool Graph::removeEdge(int u, int v) {
-    // TODO: unlink + delete from both lists. Handle the head-node case.
-    (void)u; (void)v;
-    return false;
+    bool foundU = false;
+    AdjNode* prev = nullptr;
+    AdjNode* p = adj[u];
+    while (p != nullptr) {
+        if (p->dest == v) {
+            if (prev == nullptr) adj[u] = p->next;
+            else                 prev->next = p->next;
+            delete p;
+            foundU = true;
+            break;
+        }
+        prev = p;
+        p = p->next;
+    }
+
+    bool foundV = false;
+    prev = nullptr;
+    p = adj[v];
+    while (p != nullptr) {
+        if (p->dest == u) {
+            if (prev == nullptr) adj[v] = p->next;
+            else                 prev->next = p->next;
+            delete p;
+            foundV = true;
+            break;
+        }
+        prev = p;
+        p = p->next;
+    }
+
+    return foundU && foundV;
 }
 
 void Graph::resetTraffic() {
-    // TODO: every node in every list: weight = baseWeight.
+    for (int i = 0; i < V; ++i) {
+        for (AdjNode* p = adj[i]; p != nullptr; p = p->next) {
+            p->weight = p->baseWeight;
+        }
+    }
 }
 
 void Graph::display() const {
@@ -101,78 +140,121 @@ void Graph::display() const {
 // Single source, single destination, non-negative weights.
 // O((V + E) log V) with the binary heap.
 DoublyLinkedList* Graph::dijkstra(int src, int dest, int& totalTime) {
-    (void)src; (void)dest; (void)totalTime;
+    int*  dist   = new int[V];
+    int*  parent = new int[V];
+    bool* done   = new bool[V];
+    for (int i = 0; i < V; ++i) {
+        dist[i]   = INT_MAX;
+        parent[i] = -1;
+        done[i]   = false;
+    }
+    dist[src] = 0;
 
-    // TODO:
-    //  1. int* dist   = new int[V];   fill every entry with INT_MAX; dist[src] = 0
-    //     int* parent = new int[V];   fill every entry with -1
-    //     bool* done  = new bool[V];  fill every entry with false
-    //
-    //  2. Repeat V times:
-    //       a. LINEAR SCAN: loop over all vertices, pick the one with the
-    //          smallest dist[] that is not yet done[]. Call it u.
-    //          If none found (all remaining are INT_MAX), break — rest unreachable.
-    //       b. If u == dest, break. We have the answer.
-    //       c. done[u] = true
-    //       d. For each neighbour: for (AdjNode* p = adj[u]; p; p = p->next)
-    //             if (!done[p->dest] && dist[u] != INT_MAX &&
-    //                 dist[u] + p->weight < dist[p->dest]) {
-    //                 dist[p->dest]   = dist[u] + p->weight;   // relax
-    //                 parent[p->dest] = u;
-    //             }
-    //
-    //  3. If dist[dest] == INT_MAX -> delete the arrays, return nullptr (unreachable)
-    //
-    //  4. totalTime = dist[dest]
-    //
-    //  5. Build the route: walk parent[] backwards from dest to src, calling
-    //     insertAtFront() on a new DoublyLinkedList for each hub. Because you
-    //     walk backwards and insert at the FRONT, the list emerges in the
-    //     correct src -> dest order.
-    //
-    //  6. delete[] dist; delete[] parent; delete[] done;
-    //     Return the list. The CALLER now owns it and must delete it.
-    //
-    //  Complexity: the linear scan makes this O(V^2).
-    //
-    //  STAGE 9 replaces step 2a with a MinHeap, lowering this to O((V+E) log V).
-    //  Get the linear-scan version CORRECT first. Do not attempt both at once.
+    // One heap entry per vertex, keyed on dist[]. extractMin() replaces the
+    // old linear scan; decreaseKey() keeps the heap in sync after a relax.
+    MinHeap heap(V);
+    for (int i = 0; i < V; ++i) heap.insert(i, dist[i]);
 
-    return nullptr;
+    while (!heap.isEmpty()) {
+        HeapItem top;
+        heap.extractMin(top);
+        int u = top.vertex;
+
+        if (dist[u] == INT_MAX) break;   // remaining vertices are unreachable
+        if (u == dest) break;            // shortest path to dest is finalised
+
+        done[u] = true;
+
+        // d. Relax every neighbour of u.
+        for (AdjNode* p = adj[u]; p != nullptr; p = p->next) {
+            if (!done[p->dest] && dist[u] != INT_MAX &&
+                dist[u] + p->weight < dist[p->dest]) {
+                dist[p->dest]   = dist[u] + p->weight;
+                parent[p->dest] = u;
+                heap.decreaseKey(p->dest, dist[p->dest]);
+            }
+        }
+    }
+
+    if (dist[dest] == INT_MAX) {
+        delete[] dist;
+        delete[] parent;
+        delete[] done;
+        return nullptr;
+    }
+
+    totalTime = dist[dest];
+
+    // Walk parent[] backwards from dest to src, inserting each hub at the
+    // FRONT so the list emerges in src -> dest order.
+    DoublyLinkedList* path = new DoublyLinkedList();
+    for (int v = dest; v != -1; v = parent[v]) {
+        path->insertAtFront(v);
+    }
+
+    delete[] dist;
+    delete[] parent;
+    delete[] done;
+
+    return path;
 }
 
 // --------------------------------------------------------- Kruskal ---------
 int Graph::collectEdges(Edge* out) const {
-    (void)out;
-    // TODO: for each u, for each AdjNode p in adj[u]: if (u < p->dest) record it.
-    //       The u < dest guard is what stops every undirected edge being counted twice.
-    return 0;
+    int count = 0;
+    for (int u = 0; u < V; ++u) {
+        for (AdjNode* p = adj[u]; p != nullptr; p = p->next) {
+            // u < dest stops every undirected edge being recorded twice.
+            if (u < p->dest) {
+                out[count].src    = u;
+                out[count].dest   = p->dest;
+                out[count].weight = p->weight;
+                ++count;
+            }
+        }
+    }
+    return count;
 }
 
 void Graph::merge(Edge* e, int left, int mid, int right) {
-    (void)e; (void)left; (void)mid; (void)right;
-    // TODO: standard merge into a temp buffer, compare on .weight, copy back.
+    int size = right - left + 1;
+    Edge* temp = new Edge[size];
+
+    int i = left, j = mid + 1, k = 0;
+    while (i <= mid && j <= right) {
+        if (e[i].weight <= e[j].weight) temp[k++] = e[i++];
+        else                            temp[k++] = e[j++];
+    }
+    while (i <= mid)  temp[k++] = e[i++];
+    while (j <= right) temp[k++] = e[j++];
+
+    for (int x = 0; x < size; ++x) e[left + x] = temp[x];
+    delete[] temp;
 }
 
 void Graph::mergeSort(Edge* e, int left, int right) {
-    (void)e; (void)left; (void)right;
-    // TODO: if (left >= right) return; mid = left + (right-left)/2;
-    //       recurse both halves; merge. O(E log E), and it's yours, not std::sort's.
+    if (left >= right) return;
+    int mid = left + (right - left) / 2;
+    mergeSort(e, left, mid);
+    mergeSort(e, mid + 1, right);
+    merge(e, left, mid, right);
 }
 
 int Graph::kruskalMST(Edge* out, int& totalCost) {
-    (void)out; (void)totalCost;
+    Edge* all = new Edge[V * V];
+    int m = collectEdges(all);
+    mergeSort(all, 0, m - 1);
 
-    // TODO:
-    //  1. Edge* all = new Edge[V * V]; int m = collectEdges(all);
-    //  2. mergeSort(all, 0, m - 1);
-    //  3. DSU dsu(V); totalCost = 0; int taken = 0;
-    //  4. for (i = 0; i < m && taken < V - 1; ++i)
-    //         if (dsu.unionSet(all[i].src, all[i].dest))
-    //             out[taken++] = all[i], totalCost += all[i].weight;
-    //  5. delete[] all; return taken;
-    //     taken < V-1 means the graph is disconnected — say so rather than
-    //     printing a wrong "backbone".
+    DSU dsu(V);
+    totalCost = 0;
+    int taken = 0;
+    for (int i = 0; i < m && taken < V - 1; ++i) {
+        if (dsu.unionSet(all[i].src, all[i].dest)) {
+            out[taken++] = all[i];
+            totalCost += all[i].weight;
+        }
+    }
 
-    return 0;
+    delete[] all;
+    return taken;   // taken < V-1 means the graph is disconnected
 }

@@ -7,13 +7,22 @@ DSU::DSU(int n_) : parent(new int[n_]), rank_(new int[n_]), n(n_) {
 DSU::~DSU() { delete[] parent; delete[] rank_; }
 
 int DSU::find(int x) {
-    // TODO: if (parent[x] != x) parent[x] = find(parent[x]);  return parent[x];
-    return x;
+    if (parent[x] != x) parent[x] = find(parent[x]);
+    return parent[x];
 }
 
 bool DSU::unionSet(int a, int b) {
-    // TODO: ra = find(a), rb = find(b); if equal -> false (cycle).
-    //       Attach lower rank under higher; if equal rank, bump one.
-    (void)a; (void)b;
-    return false;
+    int ra = find(a);
+    int rb = find(b);
+    if (ra == rb) return false;   // already connected -> would form a cycle
+
+    if (rank_[ra] < rank_[rb]) {
+        parent[ra] = rb;
+    } else if (rank_[ra] > rank_[rb]) {
+        parent[rb] = ra;
+    } else {
+        parent[rb] = ra;
+        ++rank_[ra];
+    }
+    return true;
 }

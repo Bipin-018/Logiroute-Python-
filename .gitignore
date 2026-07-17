@@ -1,0 +1,8 @@
+*.o
+*.exe
+logiroute
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+nul

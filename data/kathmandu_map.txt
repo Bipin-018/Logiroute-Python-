@@ -1,6 +1,10 @@
 # LogiRoute city map
 # Section 1: hubs   -> id name
 # Section 2: edges  -> u v freeFlowMinutes   (undirected)
+#
+# Weighting principle: the Ring Road is a fast bypass; the core is congested.
+# This is why a ring road exists at all. Cross-city trips prefer the ring;
+# only short hops into the centre are worth the core's slower roads.
 HUBS 15
 0  Ratnapark
 1  Kalanki
@@ -19,7 +23,7 @@ HUBS 15
 14 Gaushala
 
 EDGES 22
-# --- Ring Road (forms the cycle that makes alternate routes exist) ---
+# --- Ring Road: the fast bypass. Forms the cycle that gives alternate routes ---
 1  13  6
 13 10  8
 10 2   12
@@ -28,18 +32,18 @@ EDGES 22
 4  9   9
 9  3   5
 3  1   7
-# --- Radial spokes into the core ---
-1  6   5
-6  0   4
-0  7   3
-7  9   6
-3  8   6
-8  4   7
-4  14  3
-14 0   6
-0  5   7
-5  12  5
-5  2   6
-10 11  4
-11 13  7
-6  13  4
+# --- Core and radial spokes: congested, slower per km than the ring ---
+1  6   12
+6  0   10
+0  7   8
+7  9   11
+3  8   9
+8  4   10
+4  14  7
+14 0   11
+0  5   13
+5  12  9
+5  2   11
+10 11  6
+11 13  9
+6  13  9
